@@ -1,0 +1,1443 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>한국사 인터랙티브 연표 · 1일 1바이브코딩 Day 14</title>
+<meta name="description" content="한국사 주요 사건 가로 스크롤 연표. 시대별 색띠, 검색·필터, 직접 추가, AI 추가(Gemini), 인쇄용 PDF 지원. 초등 5~6학년 사회 보조 학습 도구." />
+<style>
+  /* ───────────── 디자인 토큰 (Notion 스타일) ───────────── */
+  :root {
+    --canvas: #ffffff;
+    --canvas-soft: #faf9f7;
+    --ink: #0f172a;
+    --ink-muted: #475569;
+    --ink-faint: #94a3b8;
+    --hairline: #e8e5e0;
+    --hairline-strong: #d1cdc7;
+    --primary: #5645d4;
+    --primary-pressed: #4534b3;
+    --primary-soft: #efecfb;
+    --danger: #b91c1c;
+
+    --era-gojoseon: #f8f5e8;
+    --era-gojoseon-strong: #efe7c8;
+    --era-samguk: #d9f3e1;
+    --era-samguk-strong: #b3e3c1;
+    --era-goryeo: #e6e0f5;
+    --era-goryeo-strong: #c8bce6;
+    --era-joseon: #fde0ec;
+    --era-joseon-strong: #f5b6d2;
+    --era-modern: #ffe8d4;
+    --era-modern-strong: #f5c597;
+    --era-contemporary: #dcecfa;
+    --era-contemporary-strong: #a8cdef;
+
+    --field-politics: #5645d4;
+    --field-war: #b91c1c;
+    --field-culture: #1aae39;
+    --field-life: #dd5b00;
+    --field-diplomacy: #0075de;
+
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+    --space-8: 48px;
+
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-pill: 999px;
+
+    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.06);
+    --shadow-card-hover: 0 4px 12px rgba(15, 23, 42, 0.1), 0 2px 4px rgba(15, 23, 42, 0.06);
+    --shadow-modal: 0 20px 48px rgba(15, 23, 42, 0.18);
+
+    --font-sans: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
+      'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans KR', sans-serif;
+    --font-mono: 'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--canvas-soft);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  input[type="text"], input[type="number"], textarea, select {
+    font-family: inherit;
+    font-size: inherit;
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  /* ───────────── 헤더 ───────────── */
+  .app-header {
+    background: var(--canvas);
+    border-bottom: 1px solid var(--hairline);
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+  }
+
+  .app-title {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .app-title .scroll-icon {
+    width: 28px;
+    height: 28px;
+    color: var(--primary);
+  }
+
+  .header-actions { display: flex; gap: var(--space-2); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    font-weight: 500;
+    transition: background-color 200ms ease, color 200ms ease, transform 200ms ease;
+    min-height: 36px;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #ffffff;
+  }
+  .btn-primary:hover { background: var(--primary-pressed); }
+
+  .btn-ghost {
+    background: var(--canvas-soft);
+    color: var(--ink);
+    border: 1px solid var(--hairline);
+  }
+  .btn-ghost:hover { background: var(--hairline); }
+
+  .btn-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* 검색·필터 */
+  .controls {
+    margin-top: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .search-box {
+    position: relative;
+    max-width: 420px;
+  }
+
+  .search-input {
+    width: 100%;
+    padding: 10px 12px 10px 36px;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-md);
+    background: var(--canvas);
+    transition: border-color 200ms ease;
+  }
+  .search-input:focus {
+    border-color: var(--primary);
+    outline: none;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    color: var(--ink-faint);
+    pointer-events: none;
+  }
+
+  .filter-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  .filter-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    margin-right: 4px;
+    min-width: 36px;
+  }
+
+  .chip-group { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .chip {
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--canvas);
+    border: 1px solid var(--hairline-strong);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+    min-height: 32px;
+  }
+  .chip:hover { background: var(--canvas-soft); }
+  .chip[aria-pressed="true"] {
+    background: var(--ink);
+    color: #ffffff;
+    border-color: var(--ink);
+  }
+
+  /* ───────────── 시대 색띠 ───────────── */
+  .era-band {
+    display: grid;
+    grid-template-columns: 1fr;
+    height: 28px;
+    margin-top: var(--space-4);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--hairline);
+  }
+  .era-band-row { display: flex; height: 100%; }
+  .era-band-segment {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 8px;
+  }
+
+  /* ───────────── 타임라인 ───────────── */
+  .timeline-wrap {
+    margin: var(--space-5) 0;
+    padding: 0 var(--space-5);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-behavior: smooth;
+    /* hide horizontal scrollbar a bit but keep functionality */
+  }
+
+  .timeline-track {
+    position: relative;
+    height: 360px;
+    min-width: 100%;
+    padding: var(--space-5) 0;
+  }
+
+  .timeline-axis {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 2px;
+    background: var(--hairline-strong);
+  }
+
+  .timeline-tick {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 8px;
+    height: 8px;
+    background: var(--ink-muted);
+    border-radius: 50%;
+  }
+
+  .timeline-tick-label {
+    position: absolute;
+    top: calc(50% + 14px);
+    transform: translateX(-50%);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  /* 이벤트 카드 */
+  .event-card {
+    position: absolute;
+    width: 160px;
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    padding: var(--space-3);
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+    text-align: left;
+    transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .event-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+    border-color: var(--hairline-strong);
+  }
+  .event-card .card-connector {
+    position: absolute;
+    left: 50%;
+    width: 2px;
+    background: var(--hairline-strong);
+  }
+  .event-card.above .card-connector { bottom: -32px; top: auto; height: 32px; }
+  .event-card.below .card-connector { top: -32px; bottom: auto; height: 32px; }
+
+  .event-card-year {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+
+  .event-card-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.3;
+  }
+
+  .event-card-summary {
+    font-size: 12px;
+    color: var(--ink-muted);
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .event-card-icon-wrap {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-sm);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--canvas-soft);
+  }
+
+  .event-card-icon { width: 18px; height: 18px; color: var(--primary); }
+
+  .card-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+
+  .delete-btn {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink-faint);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    line-height: 1;
+  }
+  .delete-btn:hover { background: var(--era-joseon); color: var(--danger); }
+  .delete-btn svg { width: 12px; height: 12px; }
+
+  /* 시대별 카드 강조선 */
+  .event-card[data-era="gojoseon"] { border-top: 3px solid var(--era-gojoseon-strong); }
+  .event-card[data-era="samguk"] { border-top: 3px solid var(--era-samguk-strong); }
+  .event-card[data-era="goryeo"] { border-top: 3px solid var(--era-goryeo-strong); }
+  .event-card[data-era="joseon"] { border-top: 3px solid var(--era-joseon-strong); }
+  .event-card[data-era="modern"] { border-top: 3px solid var(--era-modern-strong); }
+  .event-card[data-era="contemporary"] { border-top: 3px solid var(--era-contemporary-strong); }
+
+  /* AI 추가된 카드 표식 */
+  .event-card[data-source="ai"]::after {
+    content: 'AI';
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    background: var(--primary-soft);
+    color: var(--primary-pressed);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: var(--radius-pill);
+  }
+
+  /* ───────────── 도움말 푸터 ───────────── */
+  .help-footer {
+    padding: var(--space-3) var(--space-5);
+    color: var(--ink-muted);
+    font-size: 13px;
+    border-top: 1px solid var(--hairline);
+    background: var(--canvas);
+    display: flex;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+  }
+  .kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    border: 1px solid var(--hairline-strong);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    background: var(--canvas-soft);
+    color: var(--ink);
+    margin: 0 2px;
+  }
+
+  /* ───────────── 모달 ───────────── */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-4);
+    z-index: 50;
+    animation: fade-in 200ms ease;
+  }
+
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+  .modal {
+    background: var(--canvas);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-modal);
+    max-width: 520px;
+    width: 100%;
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+    padding: var(--space-5);
+    animation: pop-in 200ms ease;
+  }
+
+  @keyframes pop-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-4);
+  }
+
+  .modal-title {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .modal-close {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-md);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-muted);
+  }
+  .modal-close:hover { background: var(--canvas-soft); color: var(--ink); }
+
+  .modal-row {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-3);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .badge-era[data-era="gojoseon"] { background: var(--era-gojoseon); }
+  .badge-era[data-era="samguk"] { background: var(--era-samguk); }
+  .badge-era[data-era="goryeo"] { background: var(--era-goryeo); }
+  .badge-era[data-era="joseon"] { background: var(--era-joseon); }
+  .badge-era[data-era="modern"] { background: var(--era-modern); }
+  .badge-era[data-era="contemporary"] { background: var(--era-contemporary); }
+  .badge-field { background: var(--canvas-soft); border: 1px solid var(--hairline); }
+
+  .modal-summary {
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--ink);
+    margin: var(--space-3) 0;
+  }
+
+  .modal-illustration {
+    display: flex;
+    justify-content: center;
+    margin: var(--space-3) 0;
+  }
+  .modal-illustration svg { width: 96px; height: 96px; color: var(--primary); }
+
+  /* 폼 */
+  .form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: var(--space-3);
+  }
+  .form-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+  .form-input, .form-select, .form-textarea {
+    padding: 10px 12px;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-md);
+    background: var(--canvas);
+    transition: border-color 200ms ease;
+    width: 100%;
+  }
+  .form-textarea { min-height: 64px; resize: vertical; }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--primary);
+    outline: none;
+  }
+
+  .form-actions {
+    display: flex;
+    gap: var(--space-2);
+    justify-content: flex-end;
+    margin-top: var(--space-4);
+  }
+
+  .form-hint {
+    font-size: 12px;
+    color: var(--ink-muted);
+    margin-top: 2px;
+  }
+
+  .form-error {
+    color: var(--danger);
+    font-size: 13px;
+    margin-top: var(--space-2);
+    padding: 8px 12px;
+    background: #fef2f2;
+    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--danger);
+  }
+  .form-error[hidden] { display: none; }
+
+  /* AI 후보 카드 */
+  .ai-candidates {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+  }
+  .ai-candidate {
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    padding: var(--space-3);
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+  }
+  .ai-candidate-info { flex: 1; }
+  .ai-candidate-year {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+  .ai-candidate-title {
+    margin: 2px 0 4px 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .ai-candidate-summary { font-size: 13px; color: var(--ink-muted); }
+  .ai-candidate-actions { display: flex; gap: 6px; }
+  .ai-candidate-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-md);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ai-candidate-btn.accept {
+    background: var(--era-samguk);
+    color: #166534;
+  }
+  .ai-candidate-btn.reject {
+    background: var(--era-joseon);
+    color: var(--danger);
+  }
+  .ai-candidate-btn.accepted {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  .loading-spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--hairline-strong);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 800ms linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .ai-empty {
+    text-align: center;
+    color: var(--ink-muted);
+    padding: var(--space-4);
+    font-size: 14px;
+  }
+
+  /* ───────────── 빈 상태 ───────────── */
+  .empty-state {
+    text-align: center;
+    padding: var(--space-8);
+    color: var(--ink-muted);
+  }
+  .empty-state-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: var(--space-2);
+  }
+
+  /* ───────────── prefers-reduced-motion ───────────── */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0ms !important;
+      transition-duration: 0ms !important;
+    }
+  }
+
+  /* ───────────── 인쇄 ───────────── */
+  @media print {
+    html, body { background: #ffffff; }
+    .app-header .controls, .header-actions, .help-footer, .modal-close, .delete-btn { display: none !important; }
+    .app-header { padding: 12px 16px; border-bottom: 1px solid #000; }
+    .app-title { font-size: 18px; }
+    .timeline-wrap { overflow: visible !important; padding: 0 12px; }
+    .timeline-track { height: 280px; min-width: 100% !important; }
+    .event-card {
+      width: 130px;
+      padding: 8px;
+      page-break-inside: avoid;
+      box-shadow: none;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .event-card-title { font-size: 12px; }
+    .event-card-summary { font-size: 10px; -webkit-line-clamp: 3; }
+    .era-band {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    @page { size: A4 landscape; margin: 8mm; }
+  }
+
+  /* ───────────── 반응형 ───────────── */
+  @media (max-width: 768px) {
+    .app-title { font-size: 18px; }
+    .app-title .scroll-icon { width: 22px; height: 22px; }
+    .timeline-track { height: 320px; }
+    .event-card { width: 140px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ───────────── 헤더 ───────────── -->
+<header class="app-header" role="banner">
+  <div class="header-top">
+    <h1 class="app-title">
+      <svg class="scroll-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/>
+        <line x1="19" y1="3" x2="8" y2="3"/>
+        <line x1="14" y1="8" x2="8" y2="8"/>
+        <line x1="14" y1="12" x2="8" y2="12"/>
+      </svg>
+      한국사 인터랙티브 연표
+    </h1>
+    <div class="header-actions">
+      <button class="btn btn-ghost" id="btnAdd" aria-label="새 사건 추가">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        내가 추가
+      </button>
+      <button class="btn btn-ghost" id="btnAI" aria-label="AI로 사건 추가">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2 L13.5 8.5 L20 10 L13.5 11.5 L12 18 L10.5 11.5 L4 10 L10.5 8.5 Z"/>
+          <path d="M19 4 L19.5 5.5 L21 6 L19.5 6.5 L19 8 L18.5 6.5 L17 6 L18.5 5.5 Z"/>
+        </svg>
+        AI로 추가
+      </button>
+      <button class="btn btn-primary" id="btnPrint" aria-label="연표 인쇄">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 6 2 18 2 18 9"/>
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+          <rect x="6" y="14" width="12" height="8"/>
+        </svg>
+        인쇄
+      </button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="search-box">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <label for="searchInput" class="visually-hidden" style="position:absolute;left:-9999px;">사건 검색</label>
+      <input class="search-input" id="searchInput" type="text" placeholder="사건 제목·설명 검색..." aria-label="사건 검색" />
+    </div>
+
+    <div class="filter-row" role="group" aria-label="시대 필터">
+      <span class="filter-label">시대</span>
+      <div class="chip-group" id="eraChips"></div>
+    </div>
+
+    <div class="filter-row" role="group" aria-label="분야 필터">
+      <span class="filter-label">분야</span>
+      <div class="chip-group" id="fieldChips"></div>
+    </div>
+  </div>
+
+  <div class="era-band" id="eraBand" aria-hidden="true"></div>
+</header>
+
+<!-- ───────────── 타임라인 ───────────── -->
+<main class="timeline-wrap" id="timelineWrap" role="main" tabindex="0" aria-label="한국사 사건 타임라인 (좌우 화살표로 이동)">
+  <div class="timeline-track" id="timelineTrack">
+    <div class="timeline-axis"></div>
+  </div>
+</main>
+
+<footer class="help-footer">
+  <span><span class="kbd">←</span><span class="kbd">→</span> 좌우 이동</span>
+  <span><span class="kbd">Enter</span> 카드 보기</span>
+  <span><span class="kbd">Esc</span> 닫기</span>
+  <span><span class="kbd">P</span> 인쇄</span>
+  <span id="eventCount" aria-live="polite"></span>
+</footer>
+
+<script type="module">
+  /* ──────────────────────────────────────────────────────────
+   *  한국사 인터랙티브 연표 — Vanilla JS
+   *  - 데이터: events.json (builtin) + localStorage (user / ai)
+   *  - Gemini: 공용 프록시 경유
+   * ──────────────────────────────────────────────────────── */
+
+  // ──────────── Gemini 헬퍼 (inline; client/gemini.js와 동일) ────────────
+  const GEMINI_PROXY = 'https://gemini-proxy.1d1v.workers.dev';
+  const DEFAULT_MODEL = 'gemini-2.5-flash';
+
+  class GeminiError extends Error {
+    constructor(message, code, status) {
+      super(message);
+      this.name = 'GeminiError';
+      this.code = code;
+      this.status = status;
+    }
+  }
+
+  function friendly(code, fallback) {
+    const m = {
+      rate_limited_minute: '잠시 후 다시 시도해 주세요. (1분에 12회까지)',
+      daily_cap_reached: '오늘 AI 사용량이 다 찼어요. 내일 다시 시도해 주세요.',
+      forbidden_origin: '이 페이지에서는 AI 기능을 사용할 수 없어요.',
+      model_not_allowed: '허용되지 않은 모델이에요.',
+      payload_too_large: '입력이 너무 길어요. 짧게 줄여 주세요.',
+    };
+    return m[code] || fallback || 'AI 호출에 실패했어요.';
+  }
+
+  async function gemini(prompt, opts = {}) {
+    const body = {
+      model: opts.model || DEFAULT_MODEL,
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: {
+        temperature: opts.temperature ?? 0.7,
+        thinkingConfig: { thinkingBudget: opts.thinkingBudget ?? 0 },
+      },
+    };
+    if (opts.json) {
+      body.generationConfig.responseMimeType = 'application/json';
+    }
+    let res;
+    try {
+      res = await fetch(GEMINI_PROXY + '/v1/generateContent', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    } catch (e) {
+      throw new GeminiError('네트워크 오류가 발생했어요.', 'network_error', 0);
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const code = data?.error?.code || data?.code || 'unknown';
+      throw new GeminiError(friendly(code, data?.error?.message), code, res.status);
+    }
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+    if (opts.json) {
+      try { return JSON.parse(text); }
+      catch (_) {
+        const m = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+        if (m) {
+          try { return JSON.parse(m[1]); } catch (_) {}
+        }
+        throw new GeminiError('AI 응답을 이해할 수 없어요.', 'parse_error', 0);
+      }
+    }
+    return text;
+  }
+
+  // ──────────── 상수 정의 ────────────
+  const ERAS = [
+    { id: 'gojoseon', label: '고조선', range: [-2333, -57] },
+    { id: 'samguk', label: '삼국·통일신라', range: [-57, 918] },
+    { id: 'goryeo', label: '고려', range: [918, 1392] },
+    { id: 'joseon', label: '조선', range: [1392, 1876] },
+    { id: 'modern', label: '근대', range: [1876, 1945] },
+    { id: 'contemporary', label: '현대', range: [1945, 2025] },
+  ];
+
+  const FIELDS = [
+    { id: 'politics', label: '정치' },
+    { id: 'war', label: '전쟁' },
+    { id: 'culture', label: '문화' },
+    { id: 'life', label: '생활' },
+    { id: 'diplomacy', label: '외교' },
+  ];
+
+  const LS_KEY = 'vc.day14.userEvents.v1';
+  const YEAR_MIN = -2400;
+  const YEAR_MAX = 2025;
+  const PX_PER_YEAR = 0.6; // 약 4400년 * 0.6 ≈ 2640px 폭
+
+  // ──────────── 상태 ────────────
+  const state = {
+    builtin: [],
+    user: [],
+    filteredEras: new Set(ERAS.map((e) => e.id)),
+    filteredFields: new Set(FIELDS.map((f) => f.id)),
+    searchQuery: '',
+    activeEventId: null,
+  };
+
+  // ──────────── localStorage ────────────
+  function loadUserEvents() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveUserEvents() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(state.user));
+    } catch (_) {
+      console.warn('localStorage 저장 실패');
+    }
+  }
+
+  // ──────────── 필터링 ────────────
+  function allEvents() {
+    return [...state.builtin, ...state.user].sort((a, b) => a.year - b.year);
+  }
+
+  function visibleEvents() {
+    const q = state.searchQuery.trim().toLowerCase();
+    return allEvents().filter((e) => {
+      if (!state.filteredEras.has(e.era)) return false;
+      if (!state.filteredFields.has(e.field)) return false;
+      if (q) {
+        const hay = (e.title + ' ' + e.summary).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  // ──────────── 시대 색띠 렌더링 ────────────
+  function renderEraBand() {
+    const band = document.getElementById('eraBand');
+    const totalYears = YEAR_MAX - YEAR_MIN;
+    const segments = ERAS.map((era) => {
+      const [s, e] = era.range;
+      const widthPct = ((e - s) / totalYears) * 100;
+      const startPct = ((s - YEAR_MIN) / totalYears) * 100;
+      return { era, widthPct, startPct };
+    });
+    band.innerHTML = `<div class="era-band-row">${segments
+      .map(
+        (seg) =>
+          `<div class="era-band-segment" style="flex: ${seg.widthPct} 0 0; background: var(--era-${seg.era.id}-strong);" title="${seg.era.label}">${seg.era.label}</div>`,
+      )
+      .join('')}</div>`;
+  }
+
+  // ──────────── 필터 칩 렌더링 ────────────
+  function renderChips() {
+    const eraChips = document.getElementById('eraChips');
+    eraChips.innerHTML = ERAS.map(
+      (e) =>
+        `<button class="chip" data-era="${e.id}" aria-pressed="${state.filteredEras.has(e.id)}">${e.label}</button>`,
+    ).join('');
+    eraChips.querySelectorAll('.chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.era;
+        if (state.filteredEras.has(id)) state.filteredEras.delete(id);
+        else state.filteredEras.add(id);
+        btn.setAttribute('aria-pressed', state.filteredEras.has(id));
+        renderTimeline();
+      });
+    });
+
+    const fieldChips = document.getElementById('fieldChips');
+    fieldChips.innerHTML = FIELDS.map(
+      (f) =>
+        `<button class="chip" data-field="${f.id}" aria-pressed="${state.filteredFields.has(f.id)}">${f.label}</button>`,
+    ).join('');
+    fieldChips.querySelectorAll('.chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.field;
+        if (state.filteredFields.has(id)) state.filteredFields.delete(id);
+        else state.filteredFields.add(id);
+        btn.setAttribute('aria-pressed', state.filteredFields.has(id));
+        renderTimeline();
+      });
+    });
+  }
+
+  // ──────────── 타임라인 ────────────
+  function yearToX(year) {
+    return (year - YEAR_MIN) * PX_PER_YEAR + 40; // 왼쪽 패딩 40px
+  }
+
+  function renderTimeline() {
+    const track = document.getElementById('timelineTrack');
+    const totalWidth = (YEAR_MAX - YEAR_MIN) * PX_PER_YEAR + 200;
+    track.style.minWidth = `${totalWidth}px`;
+    track.innerHTML = '<div class="timeline-axis"></div>';
+
+    // 시대별 색띠 (얕은 배경, 옵션) — 핵심 막대는 위의 era-band가 담당
+    ERAS.forEach((era) => {
+      const x1 = yearToX(era.range[0]);
+      const x2 = yearToX(era.range[1]);
+      const bg = document.createElement('div');
+      bg.style.cssText = `position:absolute;left:${x1}px;width:${x2 - x1}px;top:48%;height:4px;background:var(--era-${era.id}-strong);opacity:.6;border-radius:2px;`;
+      track.appendChild(bg);
+    });
+
+    // 시대 라벨 (축 위)
+    ERAS.forEach((era) => {
+      const x1 = yearToX(era.range[0]);
+      const x2 = yearToX(era.range[1]);
+      const lbl = document.createElement('div');
+      lbl.textContent = era.label;
+      lbl.style.cssText = `position:absolute;left:${(x1 + x2) / 2}px;top:8px;transform:translateX(-50%);font-size:12px;color:var(--ink-muted);font-weight:600;`;
+      track.appendChild(lbl);
+    });
+
+    const events = visibleEvents();
+
+    // 카드 배치 (위·아래 번갈아 + 충돌 시 추가 행)
+    const rowsAbove = [];
+    const rowsBelow = [];
+    const CARD_WIDTH = 160;
+    const ROW_GAP = 12;
+    const CARD_HEIGHT = 112;
+
+    function findRow(rows, x) {
+      const right = x + CARD_WIDTH / 2;
+      const left = x - CARD_WIDTH / 2;
+      for (let i = 0; i < rows.length; i++) {
+        if (rows[i] + 8 < left) {
+          rows[i] = right;
+          return i;
+        }
+      }
+      rows.push(right);
+      return rows.length - 1;
+    }
+
+    events.forEach((ev, idx) => {
+      const x = yearToX(ev.year);
+      const above = idx % 2 === 0;
+      const row = above ? findRow(rowsAbove, x) : findRow(rowsBelow, x);
+
+      const card = document.createElement('button');
+      card.className = `event-card ${above ? 'above' : 'below'}`;
+      card.dataset.era = ev.era;
+      if (ev.source) card.dataset.source = ev.source;
+      card.dataset.id = ev.id;
+      card.style.left = `${x - CARD_WIDTH / 2}px`;
+      const baseOffset = 60; // 축에서 카드까지 기본 거리
+      if (above) {
+        card.style.bottom = `calc(50% + ${baseOffset + row * (CARD_HEIGHT + ROW_GAP)}px)`;
+      } else {
+        card.style.top = `calc(50% + ${baseOffset + row * (CARD_HEIGHT + ROW_GAP)}px)`;
+      }
+      card.setAttribute('aria-label', `${formatYear(ev.year)} ${ev.title}. ${ev.summary}`);
+
+      const yearText = formatYear(ev.year);
+      const iconSvg = ev.icon
+        ? `<svg class="event-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${escapeHtml(ev.icon)}"/></svg>`
+        : `<svg class="event-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/></svg>`;
+
+      const deleteBtnHtml = ev.source && ev.source !== 'builtin'
+        ? `<button class="delete-btn" data-delete="${ev.id}" aria-label="삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg></button>`
+        : '';
+
+      card.innerHTML = `
+        <div class="card-header">
+          <span class="event-card-icon-wrap">${iconSvg}</span>
+          ${deleteBtnHtml}
+        </div>
+        <span class="event-card-year">${yearText}</span>
+        <h3 class="event-card-title">${escapeHtml(ev.title)}</h3>
+        <p class="event-card-summary">${escapeHtml(ev.summary)}</p>
+        <div class="card-connector"></div>
+      `;
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('[data-delete]')) return;
+        openDetailModal(ev);
+      });
+      track.appendChild(card);
+    });
+
+    // 카운트
+    const cnt = document.getElementById('eventCount');
+    cnt.textContent = `사건 ${events.length}개`;
+
+    // 이벤트 위임 (삭제 버튼)
+    track.querySelectorAll('[data-delete]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.delete;
+        if (confirm('이 사건을 삭제할까요?')) {
+          state.user = state.user.filter((u) => u.id !== id);
+          saveUserEvents();
+          renderTimeline();
+        }
+      });
+    });
+
+    // 첫 보이는 카드로 자동 스크롤 (필터·검색·초기 로드 모두)
+    const wrap = document.getElementById('timelineWrap');
+    const firstCard = track.querySelector('.event-card');
+    if (firstCard && wrap) {
+      const cardLeft = parseFloat(firstCard.style.left) || 0;
+      const target = Math.max(0, cardLeft - 80);
+      wrap.scrollLeft = target;
+    }
+  }
+
+  function formatYear(y) {
+    if (y < 0) return `B.C. ${-y}`;
+    return `${y}년`;
+  }
+
+  function eraOf(year) {
+    for (const e of ERAS) {
+      if (year >= e.range[0] && year < e.range[1]) return e.id;
+    }
+    return 'contemporary';
+  }
+
+  function eraLabel(id) {
+    const e = ERAS.find((x) => x.id === id);
+    return e ? e.label : id;
+  }
+
+  function fieldLabel(id) {
+    const f = FIELDS.find((x) => x.id === id);
+    return f ? f.label : id;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  }
+
+  // ──────────── 모달 공통 ────────────
+  let lastFocused = null;
+  let currentModal = null;
+
+  function openModal(html) {
+    closeModal();
+    lastFocused = document.activeElement;
+    const bd = document.createElement('div');
+    bd.className = 'backdrop';
+    bd.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+    bd.addEventListener('click', (e) => {
+      if (e.target === bd) closeModal();
+    });
+    document.body.appendChild(bd);
+    currentModal = bd;
+    // focus first focusable
+    setTimeout(() => {
+      const f = bd.querySelector('input, button, textarea, select');
+      if (f) f.focus();
+    }, 50);
+  }
+
+  function closeModal() {
+    if (!currentModal) return;
+    currentModal.remove();
+    currentModal = null;
+    if (lastFocused && lastFocused.focus) lastFocused.focus();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && currentModal) closeModal();
+  });
+
+  // ──────────── 상세 모달 ────────────
+  function openDetailModal(ev) {
+    const iconSvg = ev.icon
+      ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${escapeHtml(ev.icon)}"/></svg>`
+      : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg>`;
+    const html = `
+      <div class="modal-header">
+        <h2 class="modal-title" id="detailTitle">${escapeHtml(ev.title)}</h2>
+        <button class="modal-close" data-close aria-label="닫기">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
+        </button>
+      </div>
+      <div class="modal-row">
+        <span class="badge badge-era" data-era="${ev.era}">${eraLabel(ev.era)}</span>
+        <span class="badge badge-field">${fieldLabel(ev.field)}</span>
+        <span class="badge badge-field" style="font-family: var(--font-mono);">${formatYear(ev.year)}</span>
+        ${ev.source === 'ai' ? '<span class="badge" style="background: var(--primary-soft); color: var(--primary-pressed);">AI 추가</span>' : ''}
+        ${ev.source === 'user' ? '<span class="badge" style="background: var(--canvas-soft);">직접 추가</span>' : ''}
+      </div>
+      <div class="modal-illustration">${iconSvg}</div>
+      <p class="modal-summary">${escapeHtml(ev.summary)}</p>
+    `;
+    openModal(html);
+    const md = currentModal.querySelector('.modal');
+    md.setAttribute('aria-labelledby', 'detailTitle');
+    md.querySelector('[data-close]').addEventListener('click', closeModal);
+  }
+
+  // ──────────── 추가 모달 ────────────
+  function openAddModal() {
+    const html = `
+      <div class="modal-header">
+        <h2 class="modal-title" id="addTitle">새 사건 추가</h2>
+        <button class="modal-close" data-close aria-label="닫기">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
+        </button>
+      </div>
+      <form id="addForm">
+        <div class="form-field">
+          <label class="form-label" for="addYear">연도 (B.C.는 음수, 예: -57)</label>
+          <input class="form-input" id="addYear" type="number" required min="-2400" max="2025" />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="addTitleInput">제목</label>
+          <input class="form-input" id="addTitleInput" type="text" required maxlength="40" />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="addSummary">한 줄 설명</label>
+          <textarea class="form-textarea" id="addSummary" required maxlength="100"></textarea>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="addField">분야</label>
+          <select class="form-select" id="addField" required>
+            ${FIELDS.map((f) => `<option value="${f.id}">${f.label}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-error" id="addError" hidden></div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" data-close>취소</button>
+          <button type="submit" class="btn btn-primary">추가</button>
+        </div>
+      </form>
+    `;
+    openModal(html);
+    const md = currentModal.querySelector('.modal');
+    md.setAttribute('aria-labelledby', 'addTitle');
+    md.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeModal));
+    md.querySelector('#addForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const yearRaw = md.querySelector('#addYear').value;
+      const year = parseInt(yearRaw, 10);
+      const title = md.querySelector('#addTitleInput').value.trim();
+      const summary = md.querySelector('#addSummary').value.trim();
+      const field = md.querySelector('#addField').value;
+      const err = md.querySelector('#addError');
+      if (!Number.isFinite(year) || year < -2400 || year > 2025) {
+        err.textContent = '연도는 -2400 ~ 2025 사이의 숫자여야 해요.';
+        err.hidden = false;
+        return;
+      }
+      if (!title || !summary) {
+        err.textContent = '제목과 설명을 모두 입력해 주세요.';
+        err.hidden = false;
+        return;
+      }
+      const ev = {
+        id: 'u-' + Date.now(),
+        year,
+        era: eraOf(year),
+        field,
+        title,
+        summary,
+        source: 'user',
+      };
+      state.user.push(ev);
+      saveUserEvents();
+      renderTimeline();
+      closeModal();
+    });
+  }
+
+  // ──────────── AI 모달 ────────────
+  function openAIModal() {
+    const html = `
+      <div class="modal-header">
+        <h2 class="modal-title" id="aiTitle">AI로 사건 추가</h2>
+        <button class="modal-close" data-close aria-label="닫기">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
+        </button>
+      </div>
+      <p style="margin-top:0; color: var(--ink-muted); font-size: 13px;">시기와 주제를 입력하면 AI가 한국사 사건 카드 3개를 제안해요. 검수 후 ✓ 버튼으로 채택하세요.</p>
+      <form id="aiForm">
+        <div class="form-field">
+          <label class="form-label" for="aiTopic">시기 / 주제</label>
+          <input class="form-input" id="aiTopic" type="text" placeholder="예: 고려시대 외세 침입, 조선 후기 문화" required maxlength="60" />
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="aiGenBtn">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2 L13.5 8.5 L20 10 L13.5 11.5 L12 18 L10.5 11.5 L4 10 L10.5 8.5 Z"/></svg>
+            제안 받기
+          </button>
+        </div>
+      </form>
+      <div class="form-error" id="aiError" hidden></div>
+      <div class="ai-candidates" id="aiCandidates"></div>
+    `;
+    openModal(html);
+    const md = currentModal.querySelector('.modal');
+    md.setAttribute('aria-labelledby', 'aiTitle');
+    md.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeModal));
+
+    const form = md.querySelector('#aiForm');
+    const errBox = md.querySelector('#aiError');
+    const candBox = md.querySelector('#aiCandidates');
+    const genBtn = md.querySelector('#aiGenBtn');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const topic = md.querySelector('#aiTopic').value.trim();
+      if (!topic) return;
+      errBox.hidden = true;
+      candBox.innerHTML = '<div class="ai-empty"><span class="loading-spinner"></span><br />AI가 사건을 제안하고 있어요...</div>';
+      genBtn.disabled = true;
+      try {
+        const prompt = `초등학생용 한국사 연표 카드 3개를 JSON 배열로 만들어 주세요.
+주제: "${topic}"
+형식: [{"year": -57, "title": "...", "summary": "...", "field": "politics|war|culture|life|diplomacy"}]
+규칙:
+- year: 정수. B.C.는 음수.
+- title: 한국어 12자 이내.
+- summary: 한국어 한 줄, 50자 이내, 초등 5~6학년 어휘.
+- field: 가장 알맞은 분야 1개.
+- 실제 한국사 사건이어야 함. 가짜 사건 금지.
+JSON만 출력하세요. 설명·코드블록 금지.`;
+        const arr = await gemini(prompt, { json: true, model: 'gemini-2.5-flash', thinkingBudget: 0 });
+        if (!Array.isArray(arr) || arr.length === 0) {
+          throw new Error('비어있는 응답');
+        }
+        candBox.innerHTML = '';
+        arr.slice(0, 5).forEach((c, i) => {
+          const year = Number(c.year);
+          if (!Number.isFinite(year)) return;
+          const title = String(c.title || '').slice(0, 40);
+          const summary = String(c.summary || '').slice(0, 100);
+          const fld = FIELDS.find((f) => f.id === c.field) ? c.field : 'culture';
+          if (!title || !summary) return;
+          const item = document.createElement('div');
+          item.className = 'ai-candidate';
+          item.innerHTML = `
+            <div class="ai-candidate-info">
+              <span class="ai-candidate-year">${escapeHtml(formatYear(year))}</span>
+              <span class="badge badge-era" data-era="${eraOf(year)}" style="margin-left:8px;">${eraLabel(eraOf(year))}</span>
+              <span class="badge badge-field" style="margin-left:4px;">${fieldLabel(fld)}</span>
+              <h4 class="ai-candidate-title">${escapeHtml(title)}</h4>
+              <p class="ai-candidate-summary">${escapeHtml(summary)}</p>
+            </div>
+            <div class="ai-candidate-actions">
+              <button type="button" class="ai-candidate-btn accept" aria-label="채택">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </button>
+              <button type="button" class="ai-candidate-btn reject" aria-label="버리기">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+          `;
+          item.querySelector('.accept').addEventListener('click', (ev2) => {
+            const ev = {
+              id: 'u-' + Date.now() + '-' + i,
+              year,
+              era: eraOf(year),
+              field: fld,
+              title,
+              summary,
+              source: 'ai',
+            };
+            state.user.push(ev);
+            saveUserEvents();
+            renderTimeline();
+            ev2.currentTarget.classList.add('accepted');
+            ev2.currentTarget.setAttribute('aria-label', '채택됨');
+          });
+          item.querySelector('.reject').addEventListener('click', () => {
+            item.remove();
+            if (candBox.children.length === 0) {
+              candBox.innerHTML = '<div class="ai-empty">모두 처리되었어요.</div>';
+            }
+          });
+          candBox.appendChild(item);
+        });
+        if (candBox.children.length === 0) {
+          candBox.innerHTML = '<div class="ai-empty">유효한 후보가 없어요. 다른 주제를 시도해 주세요.</div>';
+        }
+      } catch (err) {
+        const msg = err instanceof GeminiError ? err.message : 'AI 호출에 실패했어요.';
+        errBox.textContent = msg;
+        errBox.hidden = false;
+        candBox.innerHTML = '';
+      } finally {
+        genBtn.disabled = false;
+      }
+    });
+  }
+
+  // ──────────── 키보드 / 인쇄 ────────────
+  function setupKeyboard() {
+    const wrap = document.getElementById('timelineWrap');
+    wrap.addEventListener('keydown', (e) => {
+      const STEP = 200;
+      if (e.key === 'ArrowRight') {
+        wrap.scrollLeft += STEP;
+        e.preventDefault();
+      } else if (e.key === 'ArrowLeft') {
+        wrap.scrollLeft -= STEP;
+        e.preventDefault();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      // 입력 중이 아니면 P키로 인쇄
+      const tag = document.activeElement?.tagName;
+      if ((tag === 'INPUT' || tag === 'TEXTAREA') && !e.metaKey && !e.ctrlKey) return;
+      if (e.key === 'p' || e.key === 'P') {
+        if (currentModal) return;
+        e.preventDefault();
+        window.print();
+      }
+    });
+  }
+
+  // ──────────── 초기화 ────────────
+  async function init() {
+    try {
+      const res = await fetch('./events.json');
+      if (!res.ok) throw new Error('events.json load failed');
+      state.builtin = await res.json();
+    } catch (e) {
+      console.error('events.json 로드 실패:', e);
+      const track = document.getElementById('timelineTrack');
+      track.innerHTML = '<div class="empty-state"><div class="empty-state-title">데이터를 불러오지 못했어요</div><div>events.json 파일이 있는지 확인해 주세요.</div></div>';
+      return;
+    }
+    state.user = loadUserEvents();
+
+    renderEraBand();
+    renderChips();
+    renderTimeline();
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      // debounce
+      clearTimeout(window.__searchTimer);
+      window.__searchTimer = setTimeout(renderTimeline, 200);
+    });
+
+    document.getElementById('btnAdd').addEventListener('click', openAddModal);
+    document.getElementById('btnAI').addEventListener('click', openAIModal);
+    document.getElementById('btnPrint').addEventListener('click', () => window.print());
+
+    setupKeyboard();
+  }
+
+  init();
+</script>
+
+</body>
+</html>
